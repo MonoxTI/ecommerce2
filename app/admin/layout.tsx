@@ -15,6 +15,7 @@ const NAV = [
   { href: "/admin/coupons",      label: "Coupons",      icon: "🏷" },
   { href: "/admin/collections",  label: "Shop by Type", icon: "🖼" },
   { href: "/admin/services",     label: "Services",     icon: "✂" },
+  { href: "/admin/settings",     label: "Settings",     icon: "⚙" },
 ];
 
 // ── COLOR PALETTE (Cream / Black / White) ─────────────────

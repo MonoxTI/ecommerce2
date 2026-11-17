@@ -11,10 +11,21 @@ export default function RegisterPage() {
   const [form, setForm]     = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [error, setError]   = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw]   = useState(false);
+
+  // Password rules (shown live as a checklist)
+  const rules = [
+    { ok: form.password.length >= 8,            label: "At least 8 characters" },
+    { ok: /[A-Z]/.test(form.password),          label: "One uppercase letter (A–Z)" },
+    { ok: /[0-9]/.test(form.password),          label: "One number (0–9)" },
+    { ok: /[^A-Za-z0-9]/.test(form.password),   label: "One special character (e.g. ! @ # $ %)" },
+  ];
+  const allRulesMet = rules.every(r => r.ok);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!allRulesMet) return setError("Your password does not meet all the rules below");
     if (form.password !== form.confirm) return setError("Passwords do not match");
     setLoading(true);
     const { error } = await authApi.register({ 
@@ -51,15 +62,24 @@ export default function RegisterPage() {
       <label className={`block ${colors.textLight} font-cormorant text-xs tracking-widest uppercase mb-2`}>
         {label}
       </label>
-      <input
-        type={type} 
-        required
-        value={form[key]}
-        onChange={e => setForm({ ...form, [key]: e.target.value })}
-        placeholder={placeholder}
-        className={`w-full ${colors.inputBg} font-cormorant border ${colors.border} ${colors.text} px-4 py-3 text-sm outline-none ${colors.borderHover} focus:ring-1 focus:ring-black/10 transition-colors placeholder:${colors.textLight} rounded-sm`}
-        autoComplete={key === "password" || key === "confirm" ? "new-password" : key}
-      />
+      <div className="relative">
+        <input
+          type={type === "password" && showPw ? "text" : type}
+          required
+          value={form[key]}
+          onChange={e => setForm({ ...form, [key]: e.target.value })}
+          placeholder={placeholder}
+          className={`w-full ${colors.inputBg} font-cormorant border ${colors.border} ${colors.text} px-4 py-3 ${type === "password" ? "pr-16" : ""} text-sm outline-none ${colors.borderHover} focus:ring-1 focus:ring-black/10 transition-colors placeholder:${colors.textLight} rounded-sm`}
+          autoComplete={key === "password" || key === "confirm" ? "new-password" : key}
+        />
+        {type === "password" && (
+          <button type="button" onClick={() => setShowPw(s => !s)}
+            aria-label={showPw ? "Hide passwords" : "Show passwords"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs uppercase tracking-wider text-[#666666] hover:text-black">
+            {showPw ? "Hide" : "Show"}
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -86,9 +106,24 @@ export default function RegisterPage() {
             {field("password","Password",        "password", "Min 8 characters")}
             {field("confirm", "Confirm Password","password", "Re-enter password")}
 
-            <p className={`${colors.textLight} text-xs font-cormorant`}>
-              Password must be at least 8 characters with an uppercase letter, number, and special character.
-            </p>
+            {/* Password rules guide */}
+            <div className="border border-black/10 bg-[#F8F8F8] px-4 py-3 rounded-sm">
+              <p className={`${colors.textMuted} text-xs tracking-widest uppercase mb-2`}>Password rules</p>
+              <ul className="space-y-1">
+                {rules.map(r => (
+                  <li key={r.label} className={`flex items-center gap-2 text-sm ${r.ok ? "text-green-700" : "text-[#666666]"}`}>
+                    <span aria-hidden className="w-4 text-center">{r.ok ? "✓" : "○"}</span>
+                    {r.label}
+                  </li>
+                ))}
+                {form.confirm.length > 0 && (
+                  <li className={`flex items-center gap-2 text-sm ${form.password === form.confirm ? "text-green-700" : "text-red-600"}`}>
+                    <span aria-hidden className="w-4 text-center">{form.password === form.confirm ? "✓" : "✕"}</span>
+                    Both passwords match
+                  </li>
+                )}
+              </ul>
+            </div>
 
             <button
               type="submit" 

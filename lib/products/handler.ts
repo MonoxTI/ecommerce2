@@ -576,6 +576,60 @@ export async function handleDeleteImage(
   return ok(null, "Image deleted");
 }
 
+// ─── FEATURED PRODUCTS (home page "Featured Wigs") ───────────
+// GET /api/featured-products
+// Public. The (max 4) products the admin starred. If none are starred, falls back to the 4 newest.
+
+const CARD_INCLUDE: any = {
+  category: { select: { id: true, name: true, slug: true } },
+  images:   { select: { id: true, url: true }, orderBy: { createdAt: "asc" }, take: 1 },
+  variants: { select: { id: true, sku: true, price: true, stock: true, color: true, length: true, curlType: true } },
+  reviews:  { select: { rating: true } },
+};
+
+export async function handleGetFeaturedProducts(_req: NextRequest) {
+  let products: any[] = await db.product.findMany({
+    where:   { isActive: true, featured: true },
+    orderBy: { createdAt: "desc" },
+    take:    4,
+    include: CARD_INCLUDE,
+  } as any);
+  if (products.length === 0) {
+    products = await db.product.findMany({
+      where:   { isActive: true },
+      orderBy: { createdAt: "desc" },
+      take:    4,
+      include: CARD_INCLUDE,
+    } as any);
+  }
+  return ok(products.map(formatProduct));
+}
+
+// ─── SET FEATURED (ADMIN) ────────────────────────────────────
+// POST /api/admin/products/[id]/featured   body: { featured: boolean }
+// At most 4 products can be featured at once.
+
+export async function handleSetFeatured(req: NextRequest, id: string) {
+  const user = await getCurrentUser(req);
+  if (!user) return unauthorized();
+  if (!isAdmin(user.role)) return forbidden("Admin access required");
+
+  const body = await req.json().catch(() => null);
+  const parsed = z.object({ featured: z.boolean() }).safeParse(body);
+  if (!parsed.success) return validationError(parsed.error);
+
+  const product: any = await db.product.findUnique({ where: { id } });
+  if (!product) return notFound("Product not found");
+
+  if (parsed.data.featured && !product.featured) {
+    const count = await (db.product as any).count({ where: { featured: true } });
+    if (count >= 4) return badRequest("You can only feature 4 products. Un-star one first.");
+  }
+
+  const updated = await db.product.update({ where: { id }, data: { featured: parsed.data.featured } as any });
+  return ok({ id: updated.id, featured: parsed.data.featured }, parsed.data.featured ? "Product featured" : "Product removed from featured");
+}
+
 // ─── LIST CATEGORIES ─────────────────────────────────────────
 // GET /api/categories
 

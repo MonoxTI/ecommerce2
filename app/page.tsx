@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { productsApi, Product } from "@/lib/api";
+import { Product } from "@/lib/api";
 
 function formatPrice(cents: number) {
   return `R${(cents / 100).toLocaleString("en-ZA", { minimumFractionDigits: 0 })}`;
@@ -67,10 +67,11 @@ export default function HomePage() {
   useEffect(() => {
     // Load products and collections in parallel
     Promise.all([
-      productsApi.list({ limit: "4", sortBy: "newest" }),
+      // The 4 products the admin starred (falls back to newest if none are starred)
+      fetch("/api/featured-products", { credentials: "include", cache: "no-store" }).then(r => r.json()).catch(() => null),
       fetch("/api/collections", { credentials: "include" }).then(r => r.json()).catch(() => null),
     ]).then(([productsRes, collectionsRes]) => {
-      if (productsRes.data?.items) setProducts(productsRes.data.items.slice(0, 4));
+      if (Array.isArray(productsRes?.data)) setProducts(productsRes.data.slice(0, 4));
       // Use DB collections if they exist, otherwise keep defaults
       if (collectionsRes?.data && Array.isArray(collectionsRes.data) && collectionsRes.data.length > 0) {
         setCollections(collectionsRes.data);
@@ -197,11 +198,11 @@ export default function HomePage() {
                         {product.category.name}
                         {product.variants[0]?.length && ` · ${product.variants[0].length}"`}
                       </p>
-                      <h3 className="font-serif text-black text-lg font-light leading-tight mb-2 group-hover:opacity-70 transition-opacity">
+                      <h3 className="font-serif text-black text-2xl md:text-3xl font-normal leading-tight mb-3 group-hover:opacity-70 transition-opacity">
                         {product.name}
                       </h3>
                       <div className="flex items-baseline justify-between">
-                        <p className="font-serif text-black text-2xl">
+                        <p className="font-serif text-[#333333] text-base md:text-lg">
                           {product.minPrice !== product.maxPrice
                             ? `${formatPrice(product.minPrice)} – ${formatPrice(product.maxPrice)}`
                             : formatPrice(product.minPrice)}

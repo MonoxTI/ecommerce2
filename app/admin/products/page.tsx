@@ -636,6 +636,15 @@ export default function AdminProductsPage() {
     setLoading(false);
   }
 
+  async function toggleFeatured(p: Product) {
+    const next = !(p as any).featured;
+    const { ok, error } = await apiFetch(`/api/admin/products/${p.id}/featured`, {
+      method: "POST", body: JSON.stringify({ featured: next }),
+    });
+    if (!ok) { alert(error ?? "Could not update featured products"); return; }
+    setProducts(ps => ps.map(x => (x.id === p.id ? ({ ...x, featured: next } as any) : x)));
+  }
+
   async function handleArchive(id: string, name: string, currentlyVisible: boolean) {
     const msg = currentlyVisible
       ? `Hide "${name}"?\n\nIt will no longer appear in the shop. You can restore it at any time.`
@@ -667,7 +676,9 @@ export default function AdminProductsPage() {
         <div>
           <p className="text-[#C9A84C] text-xs tracking-[0.2em] uppercase mb-1">Admin</p>
           <h1 className="font-serif text-4xl text-[#F5F0E8] font-light">Products</h1>
-          <p className="text-[#6B6B6B] text-sm mt-1">{total} total products</p>
+          <p className="text-[#6B6B6B] text-sm mt-1">
+            {total} total products · ★ {products.filter(p => (p as any).featured).length}/4 featured on the home page
+          </p>
         </div>
         <div className="flex gap-3">
           <OutlineBtn onClick={() => loadProducts(search)}>↺ Refresh</OutlineBtn>
@@ -714,6 +725,17 @@ export default function AdminProductsPage() {
                     <span className="text-[#6B6B6B] text-xs tracking-widest uppercase">No Image</span>
                   </div>
                 )}
+                <button
+                  onClick={() => toggleFeatured(product)}
+                  title={(product as any).featured ? "Remove from home page" : "Feature on home page (max 4)"}
+                  aria-label="Toggle featured"
+                  className={`absolute top-2 right-2 z-10 w-8 h-8 flex items-center justify-center text-lg border transition-colors ${
+                    (product as any).featured
+                      ? "bg-[#C9A84C] text-black border-[#C9A84C]"
+                      : "bg-black/60 text-white/70 border-white/20 hover:text-[#C9A84C]"
+                  }`}>
+                  {(product as any).featured ? "★" : "☆"}
+                </button>
                 <div className="absolute top-2 left-2 flex flex-col gap-1">
                   {(product as any).isActive === false && <span className="bg-black/80 text-white text-[0.6rem] px-1.5 py-0.5 tracking-wider uppercase">Hidden</span>}
                   {product.isPreOrder && <span className="bg-[#C9A84C] text-black text-[0.6rem] px-1.5 py-0.5 tracking-wider uppercase">Pre-order</span>}

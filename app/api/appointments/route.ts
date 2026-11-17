@@ -2,7 +2,9 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/DB/prisma";
 import { getCurrentUser } from "@/lib/auth/JWT";
+import { NextResponse } from "next/server";
 import { ok, created, badRequest, unauthorized } from "@/lib/api/response";
+import { getMaintenance } from "@/lib/site/settings";
 import { createYocoCheckout } from "@/lib/payments/yoco";
 import { blocking, depositFor, expireStaleHolds } from "@/lib/appointments/holds";
 
@@ -22,6 +24,10 @@ export async function GET(req: NextRequest) {
 // POST /api/appointments — reserve a slot and start the 50% deposit payment.
 // The appointment is held as AWAITING_PAYMENT; the Yoco webhook confirms it once paid.
 export async function POST(req: NextRequest) {
+  // Site closed for maintenance: no new bookings
+  const maint = await getMaintenance();
+  if (maint.enabled) return NextResponse.json({ error: maint.message }, { status: 503 });
+
   const user = await getCurrentUser(req);
   if (!user) return unauthorized();
   const body = await req.json().catch(() => null);

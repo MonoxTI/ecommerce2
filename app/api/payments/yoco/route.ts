@@ -1,11 +1,16 @@
 // app/api/payments/yoco/route.ts
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/DB/prisma";
 import { getCurrentUser } from "@/lib/auth/JWT";
 import { ok, badRequest, unauthorized, notFound } from "@/lib/api/response";
 import { createYocoCheckout } from "@/lib/payments/yoco";
+import { getMaintenance } from "@/lib/site/settings";
 
 export async function POST(req: NextRequest) {
+  // Site closed for maintenance: no new payments
+  const maint = await getMaintenance();
+  if (maint.enabled) return NextResponse.json({ error: maint.message }, { status: 503 });
+
   const user = await getCurrentUser(req);
   if (!user) return unauthorized();
 

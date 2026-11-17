@@ -390,3 +390,10 @@ model RateLimitWindow {
   @@map("rate_limit_windows")
   @@index([windowStart])
 }
+
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
