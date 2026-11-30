@@ -82,8 +82,7 @@ export default function CartPage() {
   }
 
   const isEmpty   = !cart || cart.items.length === 0;
-  const shipping  = (cart?.subtotal ?? 0) >= 100000 ? 0 : 9900;
-  const total     = (cart?.subtotal ?? 0) + shipping;
+  const total     = cart?.subtotal ?? 0; // shipping is free on all orders
 
   return (
     <div className={`min-h-screen ${colors.bg} pt-24 pb-16 font-cormorant`}>
@@ -192,17 +191,6 @@ export default function CartPage() {
                     <span className={colors.textLight}>Subtotal ({cart.itemCount} items)</span>
                     <span className={colors.text}>{formatPrice(cart.subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-sm font-cormorant">
-                    <span className={colors.textLight}>Shipping</span>
-                    <span className={shipping === 0 ? colors.free : colors.text}>
-                      {shipping === 0 ? "Free" : formatPrice(shipping)}
-                    </span>
-                  </div>
-                  {cart.subtotal < 100000 && (
-                    <p className="text-xs text-[#666666] font-cormorant">
-                      Add {formatPrice(100000 - cart.subtotal)} more for free shipping
-                    </p>
-                  )}
                 </div>
                 <div className="flex justify-between mb-6">
                   <span className={`${colors.text} font-medium font-cormorant`}>Total</span>
@@ -221,7 +209,7 @@ export default function CartPage() {
                   Continue Shopping
                 </Link>
                 <div className={`mt-5 pt-5 border-t ${colors.border} space-y-2`}>
-                  {["🔒 Secure checkout via PayFast", "↩ 14-day hassle-free returns", "✦ 100% virgin human hair"].map(t => (
+                  {["🔒 Secure checkout via Yoco", "🚚 Free shipping on all orders", "↩ 14-day hassle-free returns", "✦ 100% virgin human hair"].map(t => (
                     <p key={t} className={`${colors.textLight} text-xs font-cormorant`}>{t}</p>
                   ))}
                 </div>

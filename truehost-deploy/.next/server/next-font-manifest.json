@@ -48,6 +48,10 @@
       "static/media/2a65768255d6b625-s.p.d19752fb.woff2",
       "static/media/01e4147cff8141ee-s.p.7787e134.woff2"
     ],
+    "[project]/app/admin/settings/page": [
+      "static/media/2a65768255d6b625-s.p.d19752fb.woff2",
+      "static/media/01e4147cff8141ee-s.p.7787e134.woff2"
+    ],
     "[project]/app/auth/forgot-password/page": [
       "static/media/2a65768255d6b625-s.p.d19752fb.woff2",
       "static/media/01e4147cff8141ee-s.p.7787e134.woff2"

@@ -126,6 +126,9 @@ model Product {
   isPreOrder   Boolean @default(false)
   preOrderNote String? // e.g. "Ships in 2–3 weeks"
 
+  // Shown under "Featured Wigs" on the home page (admin can star up to 4)
+  featured     Boolean @default(false)
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -390,7 +393,6 @@ model RateLimitWindow {
   @@map("rate_limit_windows")
   @@index([windowStart])
 }
-
 
 model SiteSetting {
   key       String   @id

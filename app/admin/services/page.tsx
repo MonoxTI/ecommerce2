@@ -227,6 +227,8 @@ function AvailabilityTab() {
   const [mode, setMode]       = useState<"recurring" | "specific">("recurring");
   const [form, setForm]       = useState({ dayOfWeek: 1, specificDate: "", startTime: "09:00", endTime: "17:00" });
   const [saving, setSaving]   = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [err, setErr]         = useState("");
 
   useEffect(() => {
     api("/api/admin/availability").then(({ data }) => {
@@ -235,14 +237,44 @@ function AvailabilityTab() {
     });
   }, []);
 
+  function startEdit(slot: any) {
+    setEditingId(slot.id);
+    setErr("");
+    setMode(slot.specificDate ? "specific" : "recurring");
+    setForm({
+      dayOfWeek: slot.dayOfWeek ?? 1,
+      specificDate: slot.specificDate ?? "",
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+    });
+    setShowAdd(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openAdd() {
+    if (showAdd && !editingId) { setShowAdd(false); return; }
+    setEditingId(null); setErr(""); setShowAdd(true);
+  }
+
   async function add() {
+    setErr("");
+    if (form.endTime <= form.startTime) { setErr("End time must be after start time."); return; }
+    if (mode === "specific" && !form.specificDate) { setErr("Pick a date."); return; }
     setSaving(true);
     const payload = mode === "recurring"
       ? { dayOfWeek: form.dayOfWeek, specificDate: null, startTime: form.startTime, endTime: form.endTime, active: true }
       : { dayOfWeek: null, specificDate: form.specificDate, startTime: form.startTime, endTime: form.endTime, active: true };
+    if (editingId) {
+      const { ok, data } = await api(`/api/admin/availability/${editingId}`, { method: "PATCH", body: JSON.stringify(payload) });
+      setSaving(false);
+      if (ok && data) { setSlots(ss => ss.map((x: any) => x.id === editingId ? { ...x, ...data } : x)); setShowAdd(false); setEditingId(null); }
+      else setErr("Could not save changes.");
+      return;
+    }
     const { ok, data } = await api("/api/admin/availability", { method: "POST", body: JSON.stringify(payload) });
     setSaving(false);
     if (ok) { setSlots(ss => [...ss, data]); setShowAdd(false); }
+    else setErr("Could not add availability.");
   }
 
   async function toggle(id: string, active: boolean) {
@@ -275,6 +307,7 @@ function AvailabilityTab() {
           className={`py-1.5 px-3 text-xs border transition-colors uppercase ${slot.active ? "border-yellow-800/20 text-yellow-400/60 hover:text-yellow-400" : "border-green-800/20 text-green-400/60 hover:text-green-400"}`}>
           {slot.active ? "Disable" : "Enable"}
         </button>
+        <button onClick={() => startEdit(slot)} className="py-1.5 px-3 text-xs border border-[#C9A84C]/30 text-[#C9A84C] hover:bg-[#C9A84C]/10 transition-colors uppercase">Edit</button>
         <button onClick={() => remove(slot.id)} className="py-1.5 px-3 text-xs border border-red-800/20 text-red-400/40 hover:text-red-400 transition-colors">🗑</button>
       </div>
     </div>
@@ -287,12 +320,12 @@ function AvailabilityTab() {
           <p className="text-[#6B6B6B] text-sm">Set when you're available for appointments.</p>
           <p className="text-[#6B6B6B] text-xs mt-0.5">Recurring = every week on that day. Specific = one-off date only.</p>
         </div>
-        <GoldBtn onClick={() => setShowAdd(!showAdd)}>+ Add Availability</GoldBtn>
+        <GoldBtn onClick={openAdd}>+ Add Availability</GoldBtn>
       </div>
 
       {showAdd && (
         <div className="bg-[#111111] border border-[#C9A84C]/30 p-5 mb-5 space-y-4 mt-4">
-          <p className="text-[#C9A84C] text-xs tracking-[0.14em] uppercase">Add Availability</p>
+          <p className="text-[#C9A84C] text-xs tracking-[0.14em] uppercase">{editingId ? "Edit Availability" : "Add Availability"}</p>
           <div className="flex gap-2">
             {(["recurring", "specific"] as const).map(m => (
               <button key={m} onClick={() => setMode(m)}
@@ -322,9 +355,10 @@ function AvailabilityTab() {
             <div><FL>Start Time</FL><Inp type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} /></div>
             <div><FL>End Time</FL><Inp type="time" value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))} /></div>
           </div>
+          {err && <p className="text-red-400 text-xs">{err}</p>}
           <div className="flex gap-3">
-            <GoldBtn onClick={add} disabled={saving}>{saving ? "Saving…" : "Add"}</GoldBtn>
-            <button onClick={() => setShowAdd(false)} className="text-[#6B6B6B] hover:text-[#F5F0E8] text-xs uppercase tracking-wider">Cancel</button>
+            <GoldBtn onClick={add} disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Add"}</GoldBtn>
+            <button onClick={() => { setShowAdd(false); setEditingId(null); setErr(""); }} className="text-[#6B6B6B] hover:text-[#F5F0E8] text-xs uppercase tracking-wider">Cancel</button>
           </div>
         </div>
       )}

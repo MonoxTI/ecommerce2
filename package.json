@@ -5,7 +5,7 @@
   "scripts": {
   "dev": "next dev",
   "build": "prisma generate && prisma migrate deploy && next build",
-  "build:truehost": "prisma generate && next build",
+  "build:truehost": "prisma generate && next build && node scripts/package-truehost.mjs",
   "start": "next start",
   "lint": "eslint"
 },

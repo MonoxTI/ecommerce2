@@ -63,6 +63,7 @@ export default function HomePage() {
   const [products, setProducts]         = useState<Product[]>([]);
   const [loading, setLoading]           = useState(true);
   const [collections, setCollections]   = useState(DEFAULT_COLLECTIONS as any[]);
+  const [closed, setClosed]             = useState<{ on: boolean; message: string }>({ on: false, message: "" });
 
   useEffect(() => {
     // Load products and collections in parallel
@@ -70,7 +71,10 @@ export default function HomePage() {
       // The 4 products the admin starred (falls back to newest if none are starred)
       fetch("/api/featured-products", { credentials: "include", cache: "no-store" }).then(r => r.json()).catch(() => null),
       fetch("/api/collections", { credentials: "include" }).then(r => r.json()).catch(() => null),
-    ]).then(([productsRes, collectionsRes]) => {
+      fetch("/api/site-status", { cache: "no-store" }).then(r => r.json()).catch(() => null),
+    ]).then(([productsRes, collectionsRes, statusRes]) => {
+      // Site shut down from the admin Settings page: hide products, show the message
+      if (statusRes?.maintenance) setClosed({ on: true, message: statusRes.message ?? "" });
       if (Array.isArray(productsRes?.data)) setProducts(productsRes.data.slice(0, 4));
       // Use DB collections if they exist, otherwise keep defaults
       if (collectionsRes?.data && Array.isArray(collectionsRes.data) && collectionsRes.data.length > 0) {
@@ -159,6 +163,14 @@ export default function HomePage() {
             </Link>
           </div>
 
+          {closed.on ? (
+            <div className="border border-dashed border-black/20 bg-white text-center px-6 py-16">
+              <p className="text-xs tracking-[0.3em] uppercase text-black/60 mb-4">Under construction</p>
+              <p className="text-black text-xl md:text-2xl font-light max-w-xl mx-auto" style={{ fontFamily: "'Cormorant Garamond', serif" }}>
+                {closed.message || "We're under construction. We'll be back soon — thank you for your patience."}
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-7">
             {loading
               ? Array.from({ length: 4 }).map((_, i) => <ProductSkeleton key={i} />)
@@ -219,6 +231,7 @@ export default function HomePage() {
                 ))
             }
           </div>
+          )}
         </div>
       </section>
 

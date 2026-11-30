@@ -290,6 +290,30 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/admin/settings": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/admin/settings",
+      "dataRoute": "/admin/settings.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/auth/forgot-password": {
       "experimentalBypassFor": [
         {
@@ -731,8 +755,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "e2c8de64bf0a6c31eaf67818729fdbce",
-    "previewModeSigningKey": "b5574005f613d6b1366fa70e238903e1a4bfefea4f4ad86d4b5a9c8ded2d4c11",
-    "previewModeEncryptionKey": "609db71616e9cdf1126d9e8defc3e54bbaf270bbd98d54535f9e335e3eeb359e"
+    "previewModeId": "7f78e8cdd1aedf1acd62ea2451a0c4a1",
+    "previewModeSigningKey": "6f7f4d2fdad63cc8e807c610770c56ee2a5892beb2d32a74292e37dee102a9fb",
+    "previewModeEncryptionKey": "6ce08f5afa83c3f1242797c20ebbab76fc938026304dba3461b1967d9c848642"
   }
 }

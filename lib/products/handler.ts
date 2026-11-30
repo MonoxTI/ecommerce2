@@ -22,12 +22,28 @@ import {
   ProductVariantSchema,
 } from "@/lib/validation/schemas";
 import { Role } from "@prisma/client";
+import { getMaintenance } from "@/lib/site/settings";
 import { z } from "zod";
 
 // ─── HELPERS ─────────────────────────────────────────────────
 
 function isAdmin(role: Role) {
   return role === Role.ADMIN;
+}
+
+// Sorting by price: Prisma can't ORDER BY the cheapest variant of a product,
+// so we work out the order here (the catalogue is small) and page through it.
+async function idsSortedByPrice(where: any, descending: boolean): Promise<string[]> {
+  const rows = await db.product.findMany({
+    where,
+    select: { id: true, variants: { select: { price: true } } },
+  });
+  const keyed = rows.map((r) => ({
+    id: r.id,
+    min: r.variants.length ? Math.min(...r.variants.map((v) => v.price)) : Number.MAX_SAFE_INTEGER,
+  }));
+  keyed.sort((a, b) => (descending ? b.min - a.min : a.min - b.min));
+  return keyed.map((r) => r.id);
 }
 
 // Formats a product for API response — converts cents to readable format
@@ -77,6 +93,16 @@ export async function handleGetProducts(req: NextRequest) {
   );
   if (!query.success) return validationError(query.error);
 
+  // Site closed: show no products, and tell the page why
+  const maint = await getMaintenance();
+  if (maint.enabled) {
+    return ok({
+      items: [],
+      meta: paginate(0, query.data.page, query.data.limit),
+      maintenance: { enabled: true, message: maint.message },
+    });
+  }
+
   const {
     page, limit, category, search,
     minPrice, maxPrice, color, length,
@@ -119,19 +145,15 @@ export async function handleGetProducts(req: NextRequest) {
     where.variants = { some: variantFilter };
   }
 
-  // Sort
-  const orderBy: any =
-    sortBy === "price_asc"  ? { variants: { _min: { price: "asc"  } } } :
-    sortBy === "price_desc" ? { variants: { _min: { price: "desc" } } } :
-    { createdAt: "desc" }; // newest (default)
+  const priceSort = sortBy === "price_asc" || sortBy === "price_desc";
+  const idOrder: string[] | null = priceSort ? await idsSortedByPrice(where, sortBy === "price_desc") : null;
+  const pageIds = idOrder ? idOrder.slice((page - 1) * limit, page * limit) : null;
 
   // Run as two separate queries — Neon serverless doesn't support interactive transactions
-  const total    = await db.product.count({ where });
+  const total    = idOrder ? idOrder.length : await db.product.count({ where });
   const products = await db.product.findMany({
-    where,
-    orderBy,
-    skip: (page - 1) * limit,
-    take: limit,
+    where: pageIds ? { id: { in: pageIds } } : where,
+    ...(pageIds ? {} : { orderBy: { createdAt: "desc" as const }, skip: (page - 1) * limit, take: limit }),
     include: {
       category: { select: { id: true, name: true, slug: true } },
       images:   { select: { id: true, url: true }, orderBy: { createdAt: "asc" }, take: 1 },
@@ -153,8 +175,10 @@ export async function handleGetProducts(req: NextRequest) {
     },
   });
 
+  const ordered = pageIds ? pageIds.map((id) => products.find((p) => p.id === id)).filter(Boolean) as typeof products : products;
+
   return ok({
-    items: products.map(formatProduct),
+    items: ordered.map(formatProduct),
     meta:  paginate(total, page, limit),
   });
 }
@@ -181,17 +205,14 @@ export async function handleGetAllProducts(req: NextRequest) {
     ];
   }
 
-  const orderBy: any =
-    sortBy === "price_asc"  ? { variants: { _min: { price: "asc"  } } } :
-    sortBy === "price_desc" ? { variants: { _min: { price: "desc" } } } :
-    { createdAt: "desc" };
+  const priceSort = sortBy === "price_asc" || sortBy === "price_desc";
+  const idOrder: string[] | null = priceSort ? await idsSortedByPrice(where, sortBy === "price_desc") : null;
+  const pageIds = idOrder ? idOrder.slice((page - 1) * limit, page * limit) : null;
 
-  const total    = await db.product.count({ where });
+  const total    = idOrder ? idOrder.length : await db.product.count({ where });
   const products = await db.product.findMany({
-    where,
-    orderBy,
-    skip: (page - 1) * limit,
-    take: limit,
+    where: pageIds ? { id: { in: pageIds } } : where,
+    ...(pageIds ? {} : { orderBy: { createdAt: "desc" as const }, skip: (page - 1) * limit, take: limit }),
     include: {
       category: { select: { id: true, name: true, slug: true } },
       // Admin needs EVERY image (the editor shows and removes them); cards use images[0]
@@ -203,8 +224,10 @@ export async function handleGetAllProducts(req: NextRequest) {
     },
   });
 
+  const ordered = pageIds ? pageIds.map((id) => products.find((p) => p.id === id)).filter(Boolean) as typeof products : products;
+
   return ok({
-    items: products.map(formatProduct),
+    items: ordered.map(formatProduct),
     meta:  paginate(total, page, limit),
   });
 }
@@ -588,6 +611,9 @@ const CARD_INCLUDE: any = {
 };
 
 export async function handleGetFeaturedProducts(_req: NextRequest) {
+  // Site closed: show no products
+  if ((await getMaintenance()).enabled) return ok([]);
+
   let products: any[] = await db.product.findMany({
     where:   { isActive: true, featured: true },
     orderBy: { createdAt: "desc" },

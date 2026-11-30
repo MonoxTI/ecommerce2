@@ -118,6 +118,14 @@
       "namedRegex": "^/api/admin/products/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/admin/products/[id]/featured",
+      "regex": "^/api/admin/products/([^/]+?)/featured(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/admin/products/(?<nxtPid>[^/]+?)/featured(?:/)?$"
+    },
+    {
       "page": "/api/admin/products/[id]/hide",
       "regex": "^/api/admin/products/([^/]+?)/hide(?:/)?$",
       "routeKeys": {
@@ -329,6 +337,12 @@
       "namedRegex": "^/admin/services(?:/)?$"
     },
     {
+      "page": "/admin/settings",
+      "regex": "^/admin/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/settings(?:/)?$"
+    },
+    {
       "page": "/api/addresses",
       "regex": "^/api/addresses(?:/)?$",
       "routeKeys": {},
@@ -399,6 +413,12 @@
       "regex": "^/api/admin/services(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/admin/services(?:/)?$"
+    },
+    {
+      "page": "/api/admin/settings",
+      "regex": "^/api/admin/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/settings(?:/)?$"
     },
     {
       "page": "/api/admin/stats",
@@ -491,6 +511,12 @@
       "namedRegex": "^/api/cron/cleanup(?:/)?$"
     },
     {
+      "page": "/api/featured-products",
+      "regex": "^/api/featured\\-products(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/featured\\-products(?:/)?$"
+    },
+    {
       "page": "/api/orders",
       "regex": "^/api/orders(?:/)?$",
       "routeKeys": {},
@@ -537,6 +563,12 @@
       "regex": "^/api/services/availability/days(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/services/availability/days(?:/)?$"
+    },
+    {
+      "page": "/api/site-status",
+      "regex": "^/api/site\\-status(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/site\\-status(?:/)?$"
     },
     {
       "page": "/auth/forgot-password",
